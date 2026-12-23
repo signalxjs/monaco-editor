@@ -106,11 +106,19 @@ function setupPrebundledWorkers(basePath: string, languages: LanguagePack[]): vo
         }
     }
 
-    (self as any).MonacoEnvironment = {
-        getWorkerUrl(_workerId: string, label: string): string {
-            return workerMap[label] ?? `${basePath}/editor.worker.min.js`;
-        }
+    const workerUrl = (label: string): string => workerMap[label] ?? `${basePath}/editor.worker.min.js`;
+
+    const environment: Record<string, unknown> = {
+        getWorkerUrl: (_workerId: string, label: string): string => workerUrl(label)
     };
+    // From a URL alone, Monaco 0.58 starts the editor worker through a `blob:`
+    // script, which a `worker-src 'self'` policy blocks. A bundle on the
+    // page's origin doesn't need that; one on another origin does.
+    if (new URL(basePath, document.baseURI).origin === location.origin) {
+        environment.getWorker = (_workerId: string, label: string): Worker =>
+            new Worker(workerUrl(label), { name: label, type: 'module' });
+    }
+    (self as any).MonacoEnvironment = environment;
 }
 
 function setupCdnWorkers(cdnBase: string): void {
