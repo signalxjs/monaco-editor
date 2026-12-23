@@ -3,12 +3,13 @@
  *
  * Registers `typescript`, `javascript`, `tsx`, and `jsx` language ids,
  * configures Monaco's TypeScript service with sensible defaults, and wires up
- * completion + hover providers for the `tsx` / `jsx` ids so IntelliSense keeps
- * working when the model uses a JSX-flavored language id (needed when Shiki
+ * completion + hover providers and error checking for the `tsx` / `jsx` ids so
+ * IntelliSense keeps working when the model uses a JSX-flavored language id (needed when Shiki
  * provides the highlighting).
  */
 
 import type { LanguagePack, MonacoNamespace } from '../types';
+import { registerJsxDiagnostics } from './jsx-diagnostics';
 
 export interface TypescriptPackOptions {
     /** JSX import source. Defaults to 'react' for vanilla Monaco. Pass 'sigx' for sigx apps. */
@@ -17,7 +18,7 @@ export interface TypescriptPackOptions {
     compilerOptions?: Record<string, unknown>;
     /** Override diagnostics options. */
     diagnosticsOptions?: { noSemanticValidation?: boolean; noSyntaxValidation?: boolean };
-    /** Skip the JSX/TSX completion + hover providers (default: false). */
+    /** Skip the JSX/TSX completion + hover providers and error checking (default: false). */
     skipJsxProviders?: boolean;
 }
 
@@ -59,6 +60,8 @@ function applyTypescriptDefaults(monaco: MonacoNamespace, options: TypescriptPac
 function registerJsxProviders(monaco: MonacoNamespace): void {
     const ts: any = (monaco as any).typescript ?? (monaco as any).languages?.typescript;
     if (!ts) return;
+
+    registerJsxDiagnostics(monaco, ts);
 
     for (const langId of ['tsx', 'jsx']) {
         monaco.languages.registerCompletionItemProvider(langId, {

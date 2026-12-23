@@ -38,6 +38,13 @@ export interface CreateDiffEditorOptions {
     hideUnchangedRegions?: boolean | HideUnchangedRegionsOptions;
     fontSize?: number;
     /**
+     * Show type errors. `false` leaves only syntax errors, for code whose
+     * types the editor does not know. For `tsx` and `jsx`; for `typescript`
+     * and `javascript`, Monaco has one setting for all editors: the language
+     * pack's `diagnosticsOptions`. Defaults to `true`.
+     */
+    semanticValidation?: boolean;
+    /**
      * Override / extend Monaco's construction options. Merged on top of the
      * defaults derived from the simpler shorthand fields above.
      */
@@ -62,8 +69,8 @@ export async function createDiffEditor(options: CreateDiffEditorOptions): Promis
     const monaco = await loadMonaco();
 
     const lang = options.language ?? 'plaintext';
-    const original = createModelFor(monaco, options.original, lang);
-    const modified = createModelFor(monaco, options.modified, lang);
+    const original = createModelFor(monaco, options.original, lang, options.semanticValidation);
+    const modified = createModelFor(monaco, options.modified, lang, options.semanticValidation);
 
     const baseOptions: MonacoDiffEditorConstructionOptions = {
         theme: options.theme ?? 'vs-dark',

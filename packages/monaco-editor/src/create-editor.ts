@@ -6,6 +6,7 @@
  * `@sigx/live-code` implementation — it's a Monaco gotcha, not sigx-specific.
  */
 
+import { skipSemanticValidation } from './languages/jsx-diagnostics';
 import { loadMonaco } from './loader';
 import type { MonacoEditor, MonacoEditorConstructionOptions, MonacoNamespace, MonacoTextModel } from './types';
 
@@ -22,6 +23,13 @@ export interface CreateEditorOptions {
     minimap?: boolean;
     lineNumbers?: 'on' | 'off' | 'relative';
     fontSize?: number;
+    /**
+     * Show type errors. `false` leaves only syntax errors, for code whose
+     * types the editor does not know. For `tsx` and `jsx`; for `typescript`
+     * and `javascript`, Monaco has one setting for all editors: the language
+     * pack's `diagnosticsOptions`. Defaults to `true`.
+     */
+    semanticValidation?: boolean;
     /**
      * Override / extend Monaco's construction options. Merged on top of the
      * defaults derived from the simpler shorthand fields above.
@@ -62,7 +70,12 @@ export function resolveLanguage(lang: string): {
  * language swap described above. Shared by `createEditor` and
  * `createDiffEditor`.
  */
-export function createModelFor(monaco: MonacoNamespace, value: string, lang: string): MonacoTextModel {
+export function createModelFor(
+    monaco: MonacoNamespace,
+    value: string,
+    lang: string,
+    semanticValidation = true
+): MonacoTextModel {
     const { extension, initialLangId, finalLangId, needsLanguageSwap } = resolveLanguage(lang);
 
     const modelUri = monaco.Uri.parse(
@@ -70,6 +83,8 @@ export function createModelFor(monaco: MonacoNamespace, value: string, lang: str
     );
 
     const model = monaco.editor.createModel(value, initialLangId, modelUri);
+
+    if (!semanticValidation) skipSemanticValidation(model);
 
     // Swap to the highlight-friendly language id (e.g. 'tsx') *after* the model
     // has been registered with the TS worker for IntelliSense.
@@ -86,7 +101,7 @@ export async function createEditor(options: CreateEditorOptions): Promise<Monaco
     // created here belongs to the editor.
     const ownModel = options.monacoOptions?.model
         ? null
-        : createModelFor(monaco, options.value, options.language ?? 'typescript');
+        : createModelFor(monaco, options.value, options.language ?? 'typescript', options.semanticValidation);
 
     const baseOptions: MonacoEditorConstructionOptions = {
         model: ownModel,
