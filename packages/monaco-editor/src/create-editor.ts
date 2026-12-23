@@ -82,10 +82,14 @@ export function createModelFor(monaco: MonacoNamespace, value: string, lang: str
 export async function createEditor(options: CreateEditorOptions): Promise<MonacoEditor> {
     const monaco = await loadMonaco();
 
-    const model = createModelFor(monaco, options.value, options.language ?? 'typescript');
+    // A model passed through `monacoOptions` belongs to the caller; the one
+    // created here belongs to the editor.
+    const ownModel = options.monacoOptions?.model
+        ? null
+        : createModelFor(monaco, options.value, options.language ?? 'typescript');
 
     const baseOptions: MonacoEditorConstructionOptions = {
-        model,
+        model: ownModel,
         theme: options.theme ?? 'vs-dark',
         readOnly: options.readOnly ?? false,
         minimap: { enabled: options.minimap ?? false },
@@ -104,9 +108,23 @@ export async function createEditor(options: CreateEditorOptions): Promise<Monaco
         fixedOverflowWidgets: true
     };
 
-    const editor = monaco.editor.create(options.container, {
-        ...baseOptions,
-        ...options.monacoOptions
+    let editor: MonacoEditor;
+    try {
+        editor = monaco.editor.create(options.container, {
+            ...baseOptions,
+            ...options.monacoOptions
+        });
+    } catch (err) {
+        // Nothing owns the model yet: don't leak it.
+        ownModel?.dispose();
+        throw err;
+    }
+
+    // Monaco does not dispose a model it was given. Left alive, it stays in
+    // the TypeScript program and clashes with the next editor's code. By now
+    // this editor has let go of it, so "attached" means another one shows it.
+    editor.onDidDispose(() => {
+        if (ownModel && !ownModel.isAttachedToEditor()) ownModel.dispose();
     });
 
     if (options.onChange) {

@@ -48,6 +48,7 @@ export interface MonacoEditorProps extends Define.Model<string> {
 export const MonacoEditor = component<MonacoEditorProps>(({ props }) => {
     let containerEl: HTMLDivElement | null = null;
     let editor: MonacoEditorInstance | null = null;
+    let disposed = false;
     // True while we're pushing an external `value`/`model` change into Monaco.
     // Monaco fires a content-change event for programmatic `setValue` too, so
     // this flag lets `emitChange` tell those apart from real user edits and not
@@ -89,7 +90,7 @@ export const MonacoEditor = component<MonacoEditorProps>(({ props }) => {
 
         void (async () => {
             try {
-                editor = await createEditor({
+                const created = await createEditor({
                     container,
                     value: readValue(),
                     language: props.language,
@@ -101,6 +102,12 @@ export const MonacoEditor = component<MonacoEditorProps>(({ props }) => {
                     monacoOptions: props.monacoOptions,
                     onChange: emitChange
                 });
+                // Unmounted while Monaco was loading: nothing to hand out.
+                if (disposed) {
+                    created.dispose();
+                    return;
+                }
+                editor = created;
                 // `value`/`model` may have changed while Monaco was loading; the
                 // watch below skipped those updates (editor was still null), so
                 // reconcile the editor to the current value once here.
@@ -113,6 +120,7 @@ export const MonacoEditor = component<MonacoEditorProps>(({ props }) => {
     });
 
     onUnmounted(() => {
+        disposed = true;
         editor?.dispose();
         editor = null;
     });

@@ -7,6 +7,8 @@ type Listener<T> = (e: T) => void;
 
 export class FakeModel {
     disposed = false;
+    /** How many editors show this model. */
+    attached = 0;
     private listeners: Listener<void>[] = [];
     constructor(public value: string, public language: string, public uri: string) {}
     getValue(): string { return this.value; }
@@ -15,6 +17,7 @@ export class FakeModel {
         this.listeners.push(l);
         return { dispose: () => { this.listeners = this.listeners.filter((x) => x !== l); } };
     }
+    isAttachedToEditor(): boolean { return this.attached > 0; }
     dispose(): void { this.disposed = true; }
 }
 
@@ -82,11 +85,33 @@ export class FakeDiffEditor {
     dispose(): void { this.disposed = true; for (const l of this.disposeListeners) l(); }
 }
 
+/** What `monaco.editor.create` returns: shows the model it is given and, like Monaco, does not own it. */
+export class FakeStandaloneEditor {
+    model: FakeModel;
+    disposed = false;
+    private disposeListeners: Listener<void>[] = [];
+    constructor(public container: unknown, public options: Record<string, unknown>) {
+        this.model = options.model as FakeModel;
+        this.model.attached++;
+    }
+    setModel(m: FakeModel): void { this.model.attached--; this.model = m; m.attached++; }
+    getModel(): FakeModel { return this.model; }
+    getValue(): string { return this.model.getValue(); }
+    setValue(v: string): void { this.model.setValue(v); }
+    onDidChangeModelContent(l: Listener<void>): { dispose(): void } { return this.model.onDidChangeContent(l); }
+    updateOptions(o: Record<string, unknown>): void { Object.assign(this.options, o); }
+    onDidDispose(l: Listener<void>): void { this.disposeListeners.push(l); }
+    // Monaco detaches the model before it reports the dispose.
+    dispose(): void { this.disposed = true; this.model.attached--; for (const l of this.disposeListeners) l(); }
+}
+
 export function fakeMonaco() {
+    const editors: FakeStandaloneEditor[] = [];
     const created: FakeDiffEditor[] = [];
     const models: FakeModel[] = [];
     const monaco = {
         created,
+        editors,
         models,
         Uri: { parse: (s: string) => s },
         editor: {
@@ -99,6 +124,11 @@ export function fakeMonaco() {
             },
             setModelLanguage(model: FakeModel, language: string) { model.language = language; },
             setTheme() {},
+            create(container: unknown, options: Record<string, unknown>) {
+                const e = new FakeStandaloneEditor(container, options);
+                editors.push(e);
+                return e;
+            },
             createDiffEditor(container: unknown, options: Record<string, unknown>) {
                 const d = new FakeDiffEditor(container, options);
                 created.push(d);
