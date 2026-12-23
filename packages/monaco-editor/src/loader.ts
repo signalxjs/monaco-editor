@@ -96,6 +96,26 @@ function defaultWorkerMap(basePath: string): Record<string, string> {
     };
 }
 
+/**
+ * Start a worker from its file. Browsers refuse a worker script on another
+ * origin, so that one is imported by a small `blob:` script on this origin.
+ */
+function startWorker(url: string, name: string): Worker {
+    const { href, origin } = new URL(url, document.baseURI);
+    if (origin === location.origin) return new Worker(url, { name, type: 'module' });
+
+    // A static import: messages posted before the script has loaded wait for it.
+    const blobUrl = URL.createObjectURL(
+        new Blob([`import ${JSON.stringify(href)};`], { type: 'text/javascript' })
+    );
+    const worker = new Worker(blobUrl, { name, type: 'module' });
+    // The worker has loaded once it answers, and never will after an error.
+    const revoke = (): void => URL.revokeObjectURL(blobUrl);
+    worker.addEventListener('message', revoke, { once: true });
+    worker.addEventListener('error', revoke, { once: true });
+    return worker;
+}
+
 function setupPrebundledWorkers(basePath: string, languages: LanguagePack[]): void {
     if (typeof self === 'undefined') return;
 
@@ -108,17 +128,13 @@ function setupPrebundledWorkers(basePath: string, languages: LanguagePack[]): vo
 
     const workerUrl = (label: string): string => workerMap[label] ?? `${basePath}/editor.worker.min.js`;
 
-    const environment: Record<string, unknown> = {
-        getWorkerUrl: (_workerId: string, label: string): string => workerUrl(label)
+    (self as any).MonacoEnvironment = {
+        getWorkerUrl: (_workerId: string, label: string): string => workerUrl(label),
+        // From a URL alone, Monaco 0.58 starts the editor worker through a
+        // `blob:` script, which a `worker-src 'self'` policy blocks, and
+        // cannot start a language worker from another origin at all.
+        getWorker: (_workerId: string, label: string): Worker => startWorker(workerUrl(label), label)
     };
-    // From a URL alone, Monaco 0.58 starts the editor worker through a `blob:`
-    // script, which a `worker-src 'self'` policy blocks. A bundle on the
-    // page's origin doesn't need that; one on another origin does.
-    if (new URL(basePath, document.baseURI).origin === location.origin) {
-        environment.getWorker = (_workerId: string, label: string): Worker =>
-            new Worker(workerUrl(label), { name: label, type: 'module' });
-    }
-    (self as any).MonacoEnvironment = environment;
 }
 
 function setupCdnWorkers(cdnBase: string): void {
