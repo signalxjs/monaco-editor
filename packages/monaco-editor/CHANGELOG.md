@@ -4,6 +4,16 @@ Notable changes to `@sigx/monaco-editor`. Versions before 0.10.0 are described i
 
 ## [Unreleased]
 
+### Added
+
+- `semanticValidation: false` for `createEditor`, `createDiffEditor`, `<MonacoEditor>` and `<MonacoDiffEditor>` leaves type errors out of one `tsx` or `jsx` editor. Syntax errors still show.
+
+### Fixed
+
+- **`tsx` and `jsx` editors show type and syntax errors** ([#103](https://github.com/signalxjs/monaco-editor/issues/103)), as `typescript` and `javascript` editors do, and with the same `diagnosticsOptions`. Before, the first such editor on a page showed none, and later ones could show errors that stayed after the code was fixed.
+
+  Your `tsx` editors may show new red lines, also about imports whose types the editor doesn't have ("Cannot find module"). Add the types with `configureMonaco({ extraLibs })`, or set `semanticValidation: false`.
+
 ## [0.10.0]
 
 ### Changed

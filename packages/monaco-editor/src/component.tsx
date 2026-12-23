@@ -22,6 +22,13 @@ export interface MonacoEditorProps extends Define.Model<string> {
     lineNumbers?: 'on' | 'off' | 'relative';
     /** Font size. */
     fontSize?: number;
+    /**
+     * Show type errors. `false` leaves only syntax errors, for code whose
+     * types the editor does not know. For `tsx` and `jsx`; for `typescript`
+     * and `javascript`, Monaco has one setting for all editors: the language
+     * pack's `diagnosticsOptions`. Defaults to `true`. Applied at creation only.
+     */
+    semanticValidation?: boolean;
     /** Container className. */
     class?: string;
     /** Inline style for the container. */
@@ -99,6 +106,7 @@ export const MonacoEditor = component<MonacoEditorProps>(({ props }) => {
                     minimap: props.minimap,
                     lineNumbers: props.lineNumbers,
                     fontSize: props.fontSize,
+                    semanticValidation: props.semanticValidation,
                     monacoOptions: props.monacoOptions,
                     onChange: emitChange
                 });
