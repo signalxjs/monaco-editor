@@ -72,7 +72,7 @@
     },
     "peerDependencies": {
         "monaco-editor": ">=0.50.0",
-        "sigx": "catalog:",
+        "sigx": "^1.0.0",
         "vite": ">=5.0.0"
     },
     "peerDependenciesMeta": {
