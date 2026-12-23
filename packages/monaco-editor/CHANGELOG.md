@@ -4,6 +4,8 @@ Notable changes to `@sigx/monaco-editor`. Versions before 0.10.0 are described i
 
 ## [Unreleased]
 
+## [0.11.0]
+
 ### Added
 
 - `semanticValidation: false` for `createEditor`, `createDiffEditor`, `<MonacoEditor>` and `<MonacoDiffEditor>` leaves type errors out of one `tsx` or `jsx` editor. Syntax errors still show.
@@ -29,5 +31,6 @@ Notable changes to `@sigx/monaco-editor`. Versions before 0.10.0 are described i
 - `<MonacoEditor>` no longer leaves an editor behind when it unmounts while Monaco is still loading.
 - With the prebundled files on another origin than the page, the TypeScript, CSS, HTML and JSON workers now start. Before, the browser refused them.
 
-[Unreleased]: https://github.com/signalxjs/monaco-editor/compare/v0.10.0...HEAD
+[Unreleased]: https://github.com/signalxjs/monaco-editor/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/signalxjs/monaco-editor/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/signalxjs/monaco-editor/compare/v0.9.0...v0.10.0
