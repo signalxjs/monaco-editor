@@ -41,6 +41,10 @@ declare const __MONACO_LOADER_CONFIG__: MonacoLoaderConfig | undefined;
 
 let monacoInstance: typeof Monaco | null = null;
 let loadingPromise: Promise<typeof Monaco> | null = null;
+/** Monaco's AMD loader is on the page (CDN only). */
+let amdLoaderReady = false;
+/** Language packs whose `setup` has run. */
+const packsSetUp = new WeakSet<LanguagePack>();
 let pendingSetup: Required<MonacoSetup> = { languages: [], themes: [], extraLibs: [] };
 
 function getDefaultConfig(): MonacoLoaderConfig {
@@ -148,34 +152,43 @@ function setupCdnWorkers(cdnBase: string): void {
     };
 }
 
+/** Add a stylesheet once. One that fails is taken out, so that a retry adds it again. */
+function addStylesheet(href: string, marker: string): void {
+    if (document.querySelector(`link[${marker}]`)) return;
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = href;
+    link.setAttribute(marker, 'true');
+    link.onerror = () => link.remove();
+    document.head.appendChild(link);
+}
+
+function addScript(src: string): Promise<void> {
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = src;
+        script.onload = () => resolve();
+        script.onerror = () => {
+            script.remove();
+            reject(new Error(`[@sigx/monaco-editor] Failed to load script ${src}`));
+        };
+        document.head.appendChild(script);
+    });
+}
+
 async function loadFromPrebundled(basePath: string, languages: LanguagePack[]): Promise<typeof Monaco> {
     setupPrebundledWorkers(basePath, languages);
 
-    if (!document.querySelector('link[data-monaco-prebundled]')) {
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = `${basePath}/monaco.min.css`;
-        link.setAttribute('data-monaco-prebundled', 'true');
-        document.head.appendChild(link);
-    }
+    addStylesheet(`${basePath}/monaco.min.css`, 'data-monaco-prebundled');
 
     if ((window as any).monaco) {
         return (window as any).monaco as typeof Monaco;
     }
 
-    return new Promise((resolve, reject) => {
-        const script = document.createElement('script');
-        script.src = `${basePath}/monaco.min.js`;
-        script.onload = () => {
-            const monaco = (window as any).monaco as typeof Monaco;
-            if (monaco) resolve(monaco);
-            else reject(new Error('[@sigx/monaco-editor] window.monaco not defined after script load'));
-        };
-        script.onerror = () => reject(new Error(
-            `[@sigx/monaco-editor] Failed to load script ${basePath}/monaco.min.js`
-        ));
-        document.head.appendChild(script);
-    });
+    await addScript(`${basePath}/monaco.min.js`);
+    const monaco = (window as any).monaco as typeof Monaco;
+    if (!monaco) throw new Error('[@sigx/monaco-editor] window.monaco not defined after script load');
+    return monaco;
 }
 
 async function loadFromCdn(version: string, cdnUrl?: string): Promise<typeof Monaco> {
@@ -183,31 +196,30 @@ async function loadFromCdn(version: string, cdnUrl?: string): Promise<typeof Mon
 
     setupCdnWorkers(baseUrl);
 
-    if (!document.querySelector('link[data-monaco-cdn]')) {
-        const link = document.createElement('link');
-        link.rel = 'stylesheet';
-        link.href = `${baseUrl}/min/vs/editor/editor.main.css`;
-        link.setAttribute('data-monaco-cdn', 'true');
-        document.head.appendChild(link);
+    addStylesheet(`${baseUrl}/min/vs/editor/editor.main.css`, 'data-monaco-cdn');
+    // It can't run twice on a page: it declares a global constant.
+    if (!amdLoaderReady) {
+        await addScript(`${baseUrl}/min/vs/loader.js`);
+        amdLoaderReady = true;
     }
 
+    const req = (window as any).require;
+    req.config({ paths: { vs: `${baseUrl}/min/vs` } });
     return new Promise((resolve, reject) => {
-        const loaderScript = document.createElement('script');
-        loaderScript.src = `${baseUrl}/min/vs/loader.js`;
-        loaderScript.onload = () => {
-            const req = (window as any).require;
-            req.config({ paths: { vs: `${baseUrl}/min/vs` } });
-            req(['vs/editor/editor.main'], (monaco: typeof Monaco) => resolve(monaco), reject);
-        };
-        loaderScript.onerror = reject;
-        document.head.appendChild(loaderScript);
+        req(['vs/editor/editor.main'], resolve, (cause: unknown) => {
+            // This loader remembers a module that failed, and would fail again.
+            req.reset?.();
+            const error = new Error(`[@sigx/monaco-editor] Failed to load Monaco from ${baseUrl}`);
+            reject(Object.assign(error, { cause }));
+        });
     });
 }
 
 /**
  * Apply a partial setup to a live Monaco instance: register languages, define
  * themes, add extra libs. Idempotent at the Monaco level (re-registering a
- * language is a no-op aside from updating extension/alias metadata).
+ * language is a no-op aside from updating extension/alias metadata), and a
+ * pack's `setup` runs once: a second run would register its providers twice.
  */
 async function applySetup(monaco: MonacoNamespace, setup: MonacoSetup): Promise<void> {
     for (const lang of setup.languages ?? []) {
@@ -216,7 +228,10 @@ async function applySetup(monaco: MonacoNamespace, setup: MonacoSetup): Promise<
             extensions: lang.extensions,
             aliases: lang.aliases
         });
-        if (lang.setup) await lang.setup(monaco);
+        if (lang.setup && !packsSetUp.has(lang)) {
+            await lang.setup(monaco);
+            packsSetUp.add(lang);
+        }
     }
 
     for (const theme of setup.themes ?? []) {
@@ -234,7 +249,10 @@ async function applySetup(monaco: MonacoNamespace, setup: MonacoSetup): Promise<
     }
 }
 
-/** Lazy-load Monaco using the configured strategy. Idempotent. */
+/**
+ * Lazy-load Monaco using the configured strategy. Idempotent; after a failure,
+ * the next call tries again.
+ */
 export async function loadMonaco(): Promise<typeof Monaco> {
     if (monacoInstance) return monacoInstance;
     if (loadingPromise) return loadingPromise;
@@ -261,6 +279,9 @@ export async function loadMonaco(): Promise<typeof Monaco> {
         monacoInstance = monaco;
         return monaco;
     })();
+    loadingPromise.catch(() => {
+        loadingPromise = null;
+    });
 
     return loadingPromise;
 }

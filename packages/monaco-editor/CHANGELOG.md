@@ -4,6 +4,13 @@ Notable changes to `@sigx/monaco-editor`. Versions before 0.10.0 are described i
 
 ## [Unreleased]
 
+## [0.11.1]
+
+### Fixed
+
+- After Monaco fails to load, the next editor tries again ([#106](https://github.com/signalxjs/monaco-editor/issues/106)). It used to fail until the page was reloaded, both with the prebundled files and from the CDN.
+- `loadMonaco()` rejects with an error that names the address when a file from the CDN fails. It used to reject with a bare event.
+
 ## [0.11.0]
 
 ### Added
@@ -31,6 +38,7 @@ Notable changes to `@sigx/monaco-editor`. Versions before 0.10.0 are described i
 - `<MonacoEditor>` no longer leaves an editor behind when it unmounts while Monaco is still loading.
 - With the prebundled files on another origin than the page, the TypeScript, CSS, HTML and JSON workers now start. Before, the browser refused them.
 
-[Unreleased]: https://github.com/signalxjs/monaco-editor/compare/v0.11.0...HEAD
+[Unreleased]: https://github.com/signalxjs/monaco-editor/compare/v0.11.1...HEAD
+[0.11.1]: https://github.com/signalxjs/monaco-editor/compare/v0.11.0...v0.11.1
 [0.11.0]: https://github.com/signalxjs/monaco-editor/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/signalxjs/monaco-editor/compare/v0.9.0...v0.10.0
