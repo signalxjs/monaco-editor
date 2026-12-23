@@ -1,6 +1,6 @@
 {
-  "version": "0.55.1",
-  "generated": "2026-05-08T10:54:25.229Z",
+  "version": "0.58.0",
+  "generated": "2026-12-23T05:54:28.128Z",
   "workers": [
     "ts.worker",
     "css.worker",
