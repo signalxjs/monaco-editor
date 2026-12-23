@@ -20,6 +20,7 @@ import type { Plugin, ResolvedConfig } from 'vite';
 import { existsSync, readFileSync, statSync, createReadStream } from 'fs';
 import { join, dirname, extname, normalize } from 'path';
 import { fileURLToPath } from 'url';
+import { MONACO_VERSION } from './monaco-version';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -45,7 +46,7 @@ export interface MonacoPrebundledPluginOptions {
 
     /**
      * Monaco version (CDN strategy only).
-     * @default '0.55.1'
+     * @default the Monaco version of the prebundled bundle
      */
     version?: string;
 
@@ -101,7 +102,7 @@ export function monacoPrebundledPlugin(options: MonacoPrebundledPluginOptions = 
         strategy = 'prebundled',
         publicPath = '/monaco-bundle',
         cdnUrl,
-        version = '0.55.1'
+        version = MONACO_VERSION
     } = options;
 
     let config: ResolvedConfig;

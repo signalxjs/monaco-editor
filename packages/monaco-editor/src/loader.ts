@@ -13,6 +13,7 @@
  */
 
 import type * as Monaco from 'monaco-editor';
+import { MONACO_VERSION } from './monaco-version';
 import type { LanguagePack, ThemePack, ExtraLib, MonacoNamespace } from './types';
 
 export type { MonacoNamespace, MonacoEditor } from './types';
@@ -224,7 +225,7 @@ export async function loadMonaco(): Promise<typeof Monaco> {
                 monaco = await loadFromPrebundled(loaderConfig.basePath, pendingSetup.languages);
                 break;
             case 'cdn': {
-                const version = loaderConfig.version ?? '0.55.1';
+                const version = loaderConfig.version ?? MONACO_VERSION;
                 monaco = await loadFromCdn(version, loaderConfig.cdnUrl);
                 break;
             }
