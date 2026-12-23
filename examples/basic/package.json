@@ -13,8 +13,8 @@
     },
     "devDependencies": {
         "@sigx/vite": "catalog:",
-        "monaco-editor": "^0.55.1",
-        "typescript": "^5.9.3",
-        "vite": "^8.0.3"
+        "monaco-editor": "^0.58.0",
+        "typescript": "^7.0.2",
+        "vite": "^8.4.5"
     }
 }

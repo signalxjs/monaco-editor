@@ -33,10 +33,10 @@ interface WorkerSpec {
 }
 
 const ALL_WORKERS: WorkerSpec[] = [
-    { name: 'ts.worker', entry: 'esm/vs/language/typescript/ts.worker.js', aliases: ['ts', 'typescript', 'js', 'javascript'] },
-    { name: 'css.worker', entry: 'esm/vs/language/css/css.worker.js', aliases: ['css', 'scss', 'less'] },
-    { name: 'html.worker', entry: 'esm/vs/language/html/html.worker.js', aliases: ['html', 'handlebars', 'razor'] },
-    { name: 'json.worker', entry: 'esm/vs/language/json/json.worker.js', aliases: ['json'] }
+    { name: 'ts.worker', entry: 'esm/vs/languages/features/typescript/ts.worker.js', aliases: ['ts', 'typescript', 'js', 'javascript'] },
+    { name: 'css.worker', entry: 'esm/vs/languages/features/css/css.worker.js', aliases: ['css', 'scss', 'less'] },
+    { name: 'html.worker', entry: 'esm/vs/languages/features/html/html.worker.js', aliases: ['html', 'handlebars', 'razor'] },
+    { name: 'json.worker', entry: 'esm/vs/languages/features/json/json.worker.js', aliases: ['json'] }
 ];
 
 const DEFAULT_WORKERS = ['typescript', 'css', 'html', 'json'];
