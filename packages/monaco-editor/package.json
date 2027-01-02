@@ -88,9 +88,9 @@
         "shiki": "^4.8.2"
     },
     "devDependencies": {
-        "@shikijs/langs": "^4.8.2",
+        "@shikijs/langs": "^4.8.3",
         "@shikijs/monaco": "^4.8.2",
-        "@shikijs/themes": "^4.8.2",
+        "@shikijs/themes": "^4.8.3",
         "@sigx/vite": "catalog:",
         "@types/node": "^26.1.2",
         "esbuild": "^0.28.2",
@@ -99,6 +99,6 @@
         "sigx": "catalog:",
         "tsx": "^4.23.16",
         "typescript": "^7.0.2",
-        "vite": "^8.4.5"
+        "vite": "^8.4.6"
     }
 }
